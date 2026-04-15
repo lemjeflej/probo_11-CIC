@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    sonde.xacro
+    ===========
+    Macro de la sonde échographique (end-effector).
+    Paramètre :
+      parent  — link auquel attacher la sonde (typiquement fr3_link8)
+
+    Géométrie :
+      sonde_base  : attachée à fr3_link8 avec un flip 180° autour de X
+                    (l'axe Z de sonde_base pointe dans la même direction
+                    que l'axe -Z de fr3_link8, i.e. vers le patient)
+      sonde_tcp   : point de contrôle outil, 20 cm sous sonde_base
+  -->
+
+  <xacro:macro name="sonde" params="parent">
+
+    <link name="sonde_base">
+      <visual>
+        <geometry>
+          <mesh filename="package://fr3_rail_description/meshes/sonde.dae"/>
+        </geometry>
+      </visual>
+      <collision>
+        <geometry>
+          <mesh filename="package://fr3_rail_description/meshes/sonde.stl"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.3"/>
+        <inertia ixx="0.001" ixy="0.0" ixz="0.0"
+                 iyy="0.001" iyz="0.0"
+                 izz="0.0005"/>
+      </inertial>
+    </link>
+
+    <joint name="sonde_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child  link="sonde_base"/>
+      <origin xyz="0 0 0" rpy="${pi} 0 0"/>
+    </joint>
+
+    <link name="sonde_tcp"/>
+
+    <joint name="sonde_tcp_joint" type="fixed">
+      <parent link="sonde_base"/>
+      <child  link="sonde_tcp"/>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

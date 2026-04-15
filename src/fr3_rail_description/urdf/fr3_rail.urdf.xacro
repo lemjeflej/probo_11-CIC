@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="fr3_rail">
+
+  <!--
+    fr3_rail.urdf.xacro
+    ===================
+    Description URDF complète du système 8 DDL :
+      rail (prismatique, axe Y) → FR3 (7 rotatifs) → sonde
+
+    Pourquoi gazebo="false" et ros2_control="false" dans franka_robot :
+      Le macro franka_robot avec gazebo="true" injecte automatiquement
+      franka_ign_ros2_control/IgnitionSystem, qui code en dur 7 joints.
+      Avec le joint prismatique dans la chaîne → crash garanti.
+      On désactive tout et on ajoute notre propre bloc <ros2_control>
+      (gz_ros2_control/GazeboSimSystem, 8 joints) lors de l'étape Gazebo.
+
+    Géométrie (frame world) :
+      rail_base    : fixé au monde, offset y=-0.85 z=1.04
+      rail_joint   : prismatique, axe +Y, course [0 ; 1.7 m]
+      fr3_link0    : coincide avec rail_carriage (y_world = -0.85 + rail_pos)
+      sonde_tcp    : TCP, 20 cm sous fr3_link8
+  -->
+
+  <!-- ─── Includes ───────────────────────────────────────────────────── -->
+  <xacro:include filename="$(find franka_description)/robots/common/franka_robot.xacro"/>
+  <xacro:include filename="$(find fr3_rail_description)/urdf/sonde.xacro"/>
+
+  <!-- ─── Arguments ─────────────────────────────────────────────────── -->
+  <xacro:arg name="robot_type" default="fr3"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       1. RAIL (parent cinématique du bras)
+  ═══════════════════════════════════════════════════════════════════ -->
+
+  <link name="world"/>
+
+  <!-- world → rail_base : hauteur de table (z=1.04 m) + début du rail (y=-0.85 m) -->
+  <joint name="world_to_rail_base" type="fixed">
+    <origin xyz="0 -0.85 1.04" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child  link="rail_base"/>
+  </joint>
+
+  <link name="rail_base">
+    <visual>
+      <!-- Le rail s'étend de y=0 à y=1.7 m depuis rail_base -->
+      <origin xyz="0 0.85 -0.02" rpy="0 0 0"/>
+      <geometry><box size="0.12 1.7 0.04"/></geometry>
+      <material name="rail_grey"><color rgba="0.45 0.45 0.45 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.85 -0.02" rpy="0 0 0"/>
+      <geometry><box size="0.12 1.7 0.04"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="30.0"/>
+      <inertia ixx="2.0" ixy="0" ixz="0"
+               iyy="2.0" iyz="0"
+               izz="2.0"/>
+    </inertial>
+  </link>
+
+  <!-- Joint prismatique — 1er DDL du système -->
+  <joint name="rail_joint" type="prismatic">
+    <parent link="rail_base"/>
+    <child  link="rail_carriage"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0.0" upper="1.7" effort="500.0" velocity="0.5"/>
+    <dynamics damping="50.0" friction="10.0"/>
+  </joint>
+
+  <link name="rail_carriage">
+    <visual>
+      <geometry><box size="0.13 0.13 0.05"/></geometry>
+      <material name="carriage_dark"><color rgba="0.25 0.25 0.25 1.0"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="0.13 0.13 0.05"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="5.0"/>
+      <inertia ixx="0.05" ixy="0" ixz="0"
+               iyy="0.05" iyz="0"
+               izz="0.05"/>
+    </inertial>
+  </link>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       2. JONCTION carriage → fr3_link0  (manuelle)
+       On ne passe PAS connected_to="rail_carriage" à franka_arm :
+       il recréerait le link rail_carriage (doublon → erreur URDF).
+  ═══════════════════════════════════════════════════════════════════ -->
+
+  <joint name="rail_carriage_to_arm" type="fixed">
+    <parent link="rail_carriage"/>
+    <child  link="fr3_link0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       3. BRAS FR3
+       gazebo="false"       → pas de plugin franka_ign_ros2_control
+       ros2_control="false" → pas de bloc <ros2_control> Franka (7 joints hardcodés)
+       connected_to=""      → franka_arm ne crée pas de joint vers link0
+                              (déjà fait ci-dessus)
+  ═══════════════════════════════════════════════════════════════════ -->
+
+  <xacro:franka_robot
+    robot_type="$(arg robot_type)"
+    parent=""
+    connected_to=""
+    xyz="0 0 0"
+    rpy="0 0 0"
+    hand="false"
+    ee_id="none"
+    gazebo="false"
+    ros2_control="false"
+    joint_limits="${xacro.load_yaml('$(find franka_description)/robots/fr3/joint_limits.yaml')}"
+    inertials="${xacro.load_yaml('$(find franka_description)/robots/fr3/inertials.yaml')}"
+    kinematics="${xacro.load_yaml('$(find franka_description)/robots/fr3/kinematics.yaml')}"
+    accelerometer_config="${xacro.load_yaml('$(find franka_description)/robots/fr3/accelerometers.yaml')}"
+    dynamics="${xacro.load_yaml('$(find franka_description)/robots/fr3/dynamics.yaml')}"
+  />
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       4. SONDE (end-effector)
+  ═══════════════════════════════════════════════════════════════════ -->
+
+  <xacro:sonde parent="fr3_link8"/>
+
+</robot>
