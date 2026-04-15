@@ -7,4 +7,9 @@ install(DIRECTORY launch config worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
+install(PROGRAMS scripts/test_sequence.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME test_sequence
+)
+
 ament_package()
