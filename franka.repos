@@ -3,3 +3,10 @@ repositories:
     type: git
     url: https://github.com/frankarobotics/franka_ros2.git
     version: humble
+
+  # Plugin ros2_control standard pour Ignition Fortress (sans hardcoding 7 joints).
+  # Fournit ign_ros2_control/IgnitionSystem et IgnitionROS2ControlPlugin.
+  gz_ros2_control:
+    type: git
+    url: https://github.com/ros-controls/gz_ros2_control.git
+    version: humble

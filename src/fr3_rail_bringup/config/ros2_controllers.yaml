@@ -1,0 +1,57 @@
+# ros2_controllers.yaml
+# ======================
+# Stratégie 1 : deux JointTrajectoryController indépendants.
+#   arm_controller  — 7 joints FR3  (position)
+#   rail_controller — 1 joint rail  (position)
+#
+# Les deux sont dans le même hardware system (Fr3RailSystem) donc
+# le controller_manager voit bien les 8 joints.
+
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    rail_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+
+arm_controller:
+  ros__parameters:
+    joints:
+      - fr3_joint1
+      - fr3_joint2
+      - fr3_joint3
+      - fr3_joint4
+      - fr3_joint5
+      - fr3_joint6
+      - fr3_joint7
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 100.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    open_loop_control: true
+
+
+rail_controller:
+  ros__parameters:
+    joints:
+      - rail_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 100.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    open_loop_control: true
