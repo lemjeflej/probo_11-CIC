@@ -4,106 +4,115 @@
   <!--
     fr3_rail.urdf.xacro
     ===================
-    Description URDF complète du système 8 DDL :
-      rail (prismatique, axe Y) → FR3 (7 rotatifs) → sonde
+    Système 8 DDL : rail (prismatique, axe Y) → FR3 (7 rotatifs) → sonde
 
     Pourquoi gazebo="false" et ros2_control="false" dans franka_robot :
-      Le macro franka_robot avec gazebo="true" injecte automatiquement
-      franka_ign_ros2_control/IgnitionSystem, qui code en dur 7 joints.
-      Avec le joint prismatique dans la chaîne → crash garanti.
-      On désactive tout et on ajoute notre propre bloc <ros2_control>
-      (gz_ros2_control/GazeboSimSystem, 8 joints) lors de l'étape Gazebo.
+      franka_robot avec gazebo="true" injecte franka_ign_ros2_control/IgnitionSystem
+      qui code en dur 7 joints → crash avec le joint prismatique dans la chaîne.
+      On ajoute notre propre bloc <ros2_control> (gz_ros2_control/GazeboSimSystem,
+      8 joints) dans fr3_rail_bringup à l'étape Gazebo.
 
     Géométrie (frame world) :
-      rail_base    : fixé au monde, offset y=-0.85 z=1.04
-      rail_joint   : prismatique, axe +Y, course [0 ; 1.7 m]
-      fr3_link0    : coincide avec rail_carriage (y_world = -0.85 + rail_pos)
-      sonde_tcp    : TCP, 20 cm sous fr3_link8
+      world origin  : zone cible anatomique (surface patient)
+      table surface : z = 1.04 m
+      rail_base     : fixé au monde, offset y=-0.85 z=1.04
+      rail_joint    : prismatique axe +Y, course [0 ; 1.7 m]
+      fr3_link0     : enfant direct du joint prismatique (pas de carriage intermédiaire)
+      sonde_tcp     : TCP, 20 cm sous fr3_link8 (direction -Z de sonde_base)
   -->
 
-  <!-- ─── Includes ───────────────────────────────────────────────────── -->
+  <!-- ─── Includes ─────────────────────────────────────────────────────── -->
   <xacro:include filename="$(find franka_description)/robots/common/franka_robot.xacro"/>
   <xacro:include filename="$(find fr3_rail_description)/urdf/sonde.xacro"/>
 
-  <!-- ─── Arguments ─────────────────────────────────────────────────── -->
+  <!-- ─── Arguments ──────────────────────────────────────────────────────── -->
   <xacro:arg name="robot_type" default="fr3"/>
 
-  <!-- ═══════════════════════════════════════════════════════════════════
-       1. RAIL (parent cinématique du bras)
-  ═══════════════════════════════════════════════════════════════════ -->
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       1. MONDE + TABLE
+  ═══════════════════════════════════════════════════════════════════════ -->
 
   <link name="world"/>
 
-  <!-- world → rail_base : hauteur de table (z=1.04 m) + début du rail (y=-0.85 m) -->
+  <link name="table">
+    <visual>
+      <!-- Table : même emprise Y que le rail (1.7 m), top surface à z=1.0 m -->
+      <origin xyz="0 0 0.5" rpy="0 0 0"/>
+      <geometry><box size="0.4 1.7 1.0"/></geometry>
+      <material name="table_beige"><color rgba="0.87 0.78 0.60 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.5" rpy="0 0 0"/>
+      <geometry><box size="0.4 1.7 1.0"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.5" rpy="0 0 0"/>
+      <mass value="50.0"/>
+      <inertia ixx="8.8" ixy="0" ixz="0"
+               iyy="2.1" iyz="0"
+               izz="8.8"/>
+    </inertial>
+  </link>
+
+  <joint name="world_to_table" type="fixed">
+    <parent link="world"/>
+    <child  link="table"/>
+    <!-- Table centrée en Y sur le milieu du rail : centre à y=0, top à z=1.0 m -->
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       2. RAIL (parent cinématique du bras)
+  ═══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- rail_base posé sur le dessus de la table (z=1.0 m).
+       Le rail s'étend de y=0 à y=1.7 m dans son propre repère,
+       soit y=-0.85 à y=0.85 m dans world → même emprise que la table. -->
   <joint name="world_to_rail_base" type="fixed">
-    <origin xyz="0 -0.85 1.04" rpy="0 0 0"/>
+    <origin xyz="0 -0.85 1.0" rpy="0 0 0"/>
     <parent link="world"/>
     <child  link="rail_base"/>
   </joint>
 
   <link name="rail_base">
     <visual>
-      <!-- Le rail s'étend de y=0 à y=1.7 m depuis rail_base -->
-      <origin xyz="0 0.85 -0.02" rpy="0 0 0"/>
-      <geometry><box size="0.12 1.7 0.04"/></geometry>
-      <material name="rail_grey"><color rgba="0.45 0.45 0.45 1.0"/></material>
+      <!-- Profil centré sur le milieu du rail [y=0..1.7] → centre à y=0.85 -->
+      <!-- z=0.01 : centre d'un profil de 2 cm d'épaisseur posé sur la table -->
+      <origin xyz="0 0.85 0.01" rpy="0 0 0"/>
+      <geometry><box size="0.24 1.7 0.02"/></geometry>
+      <material name="rail_steel"><color rgba="0.35 0.55 0.75 1.0"/></material>
     </visual>
     <collision>
-      <origin xyz="0 0.85 -0.02" rpy="0 0 0"/>
-      <geometry><box size="0.12 1.7 0.04"/></geometry>
+      <origin xyz="0 0.85 0.01" rpy="0 0 0"/>
+      <geometry><box size="0.24 1.7 0.02"/></geometry>
     </collision>
     <inertial>
-      <mass value="30.0"/>
-      <inertia ixx="2.0" ixy="0" ixz="0"
-               iyy="2.0" iyz="0"
-               izz="2.0"/>
+      <mass value="25.0"/>
+      <inertia ixx="1.5" ixy="0" ixz="0"
+               iyy="1.5" iyz="0"
+               izz="1.5"/>
     </inertial>
   </link>
 
-  <!-- Joint prismatique — 1er DDL du système -->
+  <!-- Joint prismatique — 1er DDL.
+       origin z=0.04 m : 2 cm rail + 2 cm platine de montage
+       → fr3_link0 à z = 1.0 + 0.04 = 1.04 m dans world (cohérent avec probo-11) -->
   <joint name="rail_joint" type="prismatic">
+    <origin xyz="0 0 0.04" rpy="0 0 0"/>
     <parent link="rail_base"/>
-    <child  link="rail_carriage"/>
+    <child  link="fr3_link0"/>
     <axis xyz="0 1 0"/>
     <limit lower="0.0" upper="1.7" effort="500.0" velocity="0.5"/>
     <dynamics damping="50.0" friction="10.0"/>
   </joint>
 
-  <link name="rail_carriage">
-    <visual>
-      <geometry><box size="0.13 0.13 0.05"/></geometry>
-      <material name="carriage_dark"><color rgba="0.25 0.25 0.25 1.0"/></material>
-    </visual>
-    <collision>
-      <geometry><box size="0.13 0.13 0.05"/></geometry>
-    </collision>
-    <inertial>
-      <mass value="5.0"/>
-      <inertia ixx="0.05" ixy="0" ixz="0"
-               iyy="0.05" iyz="0"
-               izz="0.05"/>
-    </inertial>
-  </link>
-
-  <!-- ═══════════════════════════════════════════════════════════════════
-       2. JONCTION carriage → fr3_link0  (manuelle)
-       On ne passe PAS connected_to="rail_carriage" à franka_arm :
-       il recréerait le link rail_carriage (doublon → erreur URDF).
-  ═══════════════════════════════════════════════════════════════════ -->
-
-  <joint name="rail_carriage_to_arm" type="fixed">
-    <parent link="rail_carriage"/>
-    <child  link="fr3_link0"/>
-    <origin xyz="0 0 0" rpy="0 0 0"/>
-  </joint>
-
-  <!-- ═══════════════════════════════════════════════════════════════════
+  <!-- ═══════════════════════════════════════════════════════════════════════
        3. BRAS FR3
        gazebo="false"       → pas de plugin franka_ign_ros2_control
        ros2_control="false" → pas de bloc <ros2_control> Franka (7 joints hardcodés)
        connected_to=""      → franka_arm ne crée pas de joint vers link0
-                              (déjà fait ci-dessus)
-  ═══════════════════════════════════════════════════════════════════ -->
+                              (géré par rail_joint ci-dessus)
+  ═══════════════════════════════════════════════════════════════════════ -->
 
   <xacro:franka_robot
     robot_type="$(arg robot_type)"
@@ -122,9 +131,9 @@
     dynamics="${xacro.load_yaml('$(find franka_description)/robots/fr3/dynamics.yaml')}"
   />
 
-  <!-- ═══════════════════════════════════════════════════════════════════
+  <!-- ═══════════════════════════════════════════════════════════════════════
        4. SONDE (end-effector)
-  ═══════════════════════════════════════════════════════════════════ -->
+  ═══════════════════════════════════════════════════════════════════════ -->
 
   <xacro:sonde parent="fr3_link8"/>
 

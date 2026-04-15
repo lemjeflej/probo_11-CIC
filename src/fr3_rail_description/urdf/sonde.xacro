@@ -47,7 +47,13 @@
     <joint name="sonde_tcp_joint" type="fixed">
       <parent link="sonde_base"/>
       <child  link="sonde_tcp"/>
-      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <!--
+        Position : après le flip π/X sur sonde_joint, +Z de sonde_base pointe
+        vers le bras → bout de sonde à -Z → xyz="0 0 -0.2"
+        Orientation : second flip π/X pour que Z de sonde_tcp pointe
+        vers le patient (convention outil : Z vers la pièce)
+      -->
+      <origin xyz="0 0 -0.2" rpy="${pi} 0 0"/>
     </joint>
 
   </xacro:macro>
