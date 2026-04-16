@@ -11,8 +11,11 @@ find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(kdl_parser REQUIRED)
 find_package(orocos_kdl REQUIRED)
+find_package(eigen3_cmake_module REQUIRED)
+find_package(Eigen3 REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
 # ── Service custom ─────────────────────────────────────────────────────────────
@@ -34,6 +37,17 @@ install(TARGETS cartesian_commander
   DESTINATION lib/${PROJECT_NAME}
 )
 
+# ── Noeud C++ : cic_commander ─────────────────────────────────────────────────
+add_executable(cic_commander src/cic_commander.cpp)
+ament_target_dependencies(cic_commander
+  rclcpp std_msgs geometry_msgs sensor_msgs kdl_parser orocos_kdl
+)
+target_link_libraries(cic_commander Eigen3::Eigen)
+
+install(TARGETS cic_commander
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 # ── Noeuds Python ──────────────────────────────────────────────────────────────
 # Note: ament_python_install_package n'est pas appelé ici car
 # rosidl_generate_interfaces crée déjà le target Python pour fr3_rail_control.
@@ -42,6 +56,10 @@ install(TARGETS cartesian_commander
 install(PROGRAMS fr3_rail_control/mission_coordinator.py
   DESTINATION lib/${PROJECT_NAME}
   RENAME mission_coordinator
+)
+install(PROGRAMS fr3_rail_control/cic_mission_coordinator.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME cic_mission_coordinator
 )
 install(PROGRAMS fr3_rail_control/pose_gui.py
   DESTINATION lib/${PROJECT_NAME}
