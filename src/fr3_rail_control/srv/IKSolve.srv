@@ -1,0 +1,14 @@
+# IKSolve.srv
+# ===========
+# Résolution IK pour la chaîne fr3_link0 → sonde_tcp.
+# La pose cible est exprimée dans le repère world.
+
+# ── Request ───────────────────────────────────────────────────────────────────
+geometry_msgs/Pose target_pose    # pose cible (frame world)
+float64 rail_position             # valeur du joint prismatique [0.0, 1.7] m
+float64[] seed_positions          # amorce IK — 7 valeurs ou vide (→ home)
+---
+# ── Response ──────────────────────────────────────────────────────────────────
+bool     success
+string   message
+float64[] joint_positions         # 7 angles si success
